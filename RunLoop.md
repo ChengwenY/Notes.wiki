@@ -1,4 +1,4 @@
-##简介
+## 简介
 NSRunLoop 是对CFRunLoop的上层封装
 ## RunLoops in Cocoa
 * 系统级：GCD, mach kernel , block, pthread
@@ -18,9 +18,9 @@ NSRunLoop 是对CFRunLoop的上层封装
 >                   /        |        \
 >  CFRunLoopSource   CFRunLoopTimer  CFRunLoopObserver
 
-##CFRunLoopMode
+## CFRunLoopMode
 
-###特性
+### 特性
 > RunLoop 在同一段时间只能且必须在一种特定的Mode下Run
 > 更换Mode时，需要停止当前Loop,然后重启新Loop
 > Mode是iOS App 滑动顺畅的关键
@@ -68,7 +68,7 @@ typedef CF_OPTIONS(CFOptionFlags, CFRunLoopActivity) {
 };
 ```
 
-###RunLoopObserver 与AutoRelease Pool
+### RunLoopObserver 与AutoRelease Pool
 
 UIKit 通过RunLoopObserver 在RunLoop两次Sleep间对AutoreleasePool进行pop和push，将这次Loop中产生的Autorelease对象释放.
 
