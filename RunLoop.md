@@ -80,3 +80,4 @@ App启动后，苹果在主线程 RunLoop 里注册了两个 Observer，其回�
 
 在主线程执行的代码，通常是写在诸如事件回调、Timer回调内的。这些回调会被 RunLoop 创建好的 AutoreleasePool 环绕着，所以不会出现内存泄漏，开发者也不必显示创建 Pool 了。
 
+> AutoRelease Pool 原理 [AutoRelease原理](http://blog.sunnyxx.com/2014/10/15/behind-autorelease/)
