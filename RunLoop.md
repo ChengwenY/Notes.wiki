@@ -213,4 +213,9 @@ while (1) {
 }
 ```
 
-来源： [https://github.com/ming1016/study/wiki/CFRunLoop](https://github.com/ming1016/study/wiki/CFRunLoop)
+来源： 
+[https://github.com/ming1016/study/wiki/CFRunLoop](https://github.com/ming1016/study/wiki/CFRunLoop)
+
+[https://blog.ibireme.com/2015/05/18/runloop/](https://blog.ibireme.com/2015/05/18/runloop/)
+
+sunnyxxx 视频
