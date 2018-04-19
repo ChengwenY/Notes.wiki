@@ -8,6 +8,39 @@ NSRunLoop 是对CFRunLoop的上层封装
 堆栈最底层是start(dyld)，往上依次是main，UIApplication(main.m) -> GSEventRunModal(Graphic Services) -> RunLoop(包含CFRunLoopRunSpecific，__CFRunLoopRun，__CFRunLoopDoSources0，CFRUNLOOP_IS_CALLING_OUT_TO_A_SOURCE0_PERFORM_FUNCTION) -> Handle Touch Event
 
 ## 原理
+
+### 执行顺序的伪代码
+
+```objective-c
+SetupThisRunLoopRunTimeoutTimer(); // by GCD timer 设置GCD timer 检测runloop的运行时间
+do {
+     __CFRunLoopDoObservers(kCFRunLoopBeforeTimers); // 通知observer 跑timer
+     __CFRunLoopDoObservers(kCFRunLoopBeforeSources);
+
+     __CFRunLoopDoBlocks();
+     __CFRunLoopDoSource0();
+
+     CheckIfExistMessagesInMainDispatchQueue(); // GCD 处理GCD分到主线程的任务
+
+     __CFRunLoopDoObservers(kCFRunLoopBeforeWaiting); //通知observer准备休眠
+     var wakeUpPort = SleepAndWaitForWakingUpPorts(); //等待被port唤醒 这个函数有返回值 下面的if根据这个返回值做操作
+     // mach_msg_trap
+     // Zzz...
+     // Received mach_msg, wake up
+     __CFRunLoopDoObservers(kCFRunLoopAfterWaiting);
+     // Handle msgs
+     if (wakeUpPort == timerPort) {
+          __CFRunLoopDoTimers();
+     } else if (wakeUpPort == mainDispatchQueuePort) {
+          // GCD
+          __CFRUNLOOP_IS_SERVICING_THE_MAIN_DISPATCH_QUEUE__()
+     } else {
+          __CFRunLoopDoSource1();
+     }
+     __CFRunLoopDoBlocks();
+} while (!stop && !timeout);
+```
+
 ## 构成元素
 >                       CFRunLoop ---> thread
 >                            |
@@ -81,3 +114,80 @@ App启动后，苹果在主线程 RunLoop 里注册了两个 Observer，其回�
 在主线程执行的代码，通常是写在诸如事件回调、Timer回调内的。这些回调会被 RunLoop 创建好的 AutoreleasePool 环绕着，所以不会出现内存泄漏，开发者也不必显示创建 Pool 了。
 
 > AutoRelease Pool 原理 [AutoRelease原理](http://blog.sunnyxx.com/2014/10/15/behind-autorelease/)
+
+# 使用RunLoop的案例
+## AFNetworking
+使用NSOperation+NSURLConnection并发模型都会面临NSURLConnection下载完成前线程退出导致NSOperation对象接收不到回调的问题。AFNetWorking解决这个问题的方法是按照官方的guid<https://developer.apple.com/library/mac/documentation/Cocoa/Reference/Foundation/Classes/NSURLConnection_Class/Reference/Reference.html#//apple_ref/occ/instm/NSURLConnection/initWithRequest:delegate:startImmediately:>上写的NSURLConnection的delegate方法需要在connection发起的线程runloop中调用，于是AFNetWorking直接借鉴了Apple自己的一个Demo<https://developer.apple.com/LIBRARY/IOS/samplecode/MVCNetworking/Introduction/Intro.html>的实现方法单独起一个global thread，内置一个runloop，所有的connection都由这个runloop发起，回调也是它接收，不占用主线程，也不耗CPU资源。
+```objective-c
++ (void)networkRequestThreadEntryPoint:(id)__unused object {
+     @autoreleasepool {
+          [[NSThread currentThread] setName:@"AFNetworking"];
+
+          NSRunLoop *runLoop = [NSRunLoop currentRunLoop];
+          [runLoop addPort:[NSMachPort port] forMode:NSDefaultRunLoopMode];
+          [runLoop run];
+     }
+}
+
++ (NSThread *)networkRequestThread {
+     static NSThread *_networkRequestThread = nil;
+     static dispatch_once_t oncePredicate;
+     dispatch_once(&oncePredicate, ^{
+          _networkRequestThread =
+          [[NSThread alloc] initWithTarget:self
+               selector:@selector(networkRequestThreadEntryPoint:)
+               object:nil];
+          [_networkRequestThread start];
+     });
+
+     return _networkRequestThread;
+}
+```
+类似的可以用这个方法创建一个常驻服务的线程。
+
+## TableView中实现平滑滚动延迟加载图片
+利用CFRunLoopMode的特性，可以将图片的加载放到NSDefaultRunLoopMode的mode里，这样在滚动UITrackingRunLoopMode这个mode时不会被加载而影响到。
+```objective-c
+UIImage *downloadedImage = ...;
+[self.avatarImageView performSelector:@selector(setImage:)
+     withObject:downloadedImage
+     afterDelay:0
+     inModes:@[NSDefaultRunLoopMode]];
+```
+
+## 接到程序崩溃时的信号进行自主处理例如弹出提示等
+```objective-c
+CFRunLoopRef runLoop = CFRunLoopGetCurrent();
+NSArray *allModes = CFBridgingRelease(CFRunLoopCopyAllModes(runLoop));
+while (1) {
+     for (NSString *mode in allModes) {
+          CFRunLoopRunInMode((CFStringRef)mode, 0.001, false);
+     }
+}
+```
+
+## 异步测试
+```objective-c
+- (BOOL)runUntilBlock:(BOOL(^)())block timeout:(NSTimeInterval)timeout
+{
+     __block Boolean fulfilled = NO;
+     void (^beforeWaiting) (CFRunLoopObserverRef observer, CFRunLoopActivity activity) =
+     ^(CFRunLoopObserverRef observer, CFRunLoopActivity activity) {
+          fulfilled = block();
+          if (fulfilled) {
+               CFRunLoopStop(CFRunLoopGetCurrent());
+          }
+     };
+
+     CFRunLoopObserverRef observer = CFRunLoopObserverCreateWithHandler(NULL, kCFRunLoopBeforeWaiting, true, 0, beforeWaiting);
+     CFRunLoopAddObserver(CFRunLoopGetCurrent(), observer, kCFRunLoopDefaultMode);
+
+     // Run!
+     CFRunLoopRunInMode(kCFRunLoopDefaultMode, timeout, false);
+
+     CFRunLoopRemoveObserver(CFRunLoopGetCurrent(), observer, kCFRunLoopDefaultMode);
+     CFRelease(observer);
+
+     return fulfilled;
+}
+```
