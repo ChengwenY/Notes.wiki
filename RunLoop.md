@@ -1,5 +1,22 @@
 ## 简介
-NSRunLoop 是对CFRunLoop的上层封装
+一般来讲，一个线程一次只能执行一个任务，执行完成后线程就会退出。如果我们需要一个机制，让线程能随时处理事件但并不退出，通常的代码逻辑是这样的：
+```objective-c
+int main(int argc, char *argv[])
+{
+    do{
+        id whoWakeMe = SleepForWakingUp();
+        id event = GetEvent(whoWakeMe);
+        HandleEvent(event);       
+    }while(isRun);
+    return 0;
+}
+```
+这种模型通常被称作 [Event Loop](https://en.wikipedia.org/wiki/Event_loop)。iOS中提供了这样两个对象：NSRunLoop/CFRunLoopRef。
+CFRunLoopRef 是在 CoreFoundation 框架内的，它提供了纯 C 函数的 API，所有这些 API 都是线程安全的。
+NSRunLoop 是基于 CFRunLoopRef 的封装，提供了面向对象的 API，但是这些 API 不是线程安全的。
+
+
+NSRunLoop 是对CFRunLoop的上层封装。RunLoop是一个事件驱动的大循环，在程序运行中常驻。
 ## RunLoops in Cocoa
 * 系统级：GCD, mach kernel , block, pthread
 * 应用级：NSTimer, UIEvent, Autorelease(面试中终归说到Runloop),NSObject (NSDelayedPerforming),NSObject(NSThreadPerformAddition),CADisplayLink,CATransition,CAAnimation, dispatch_get_main_queue(),NSURLConnection, AFNetworking, NSPort。
