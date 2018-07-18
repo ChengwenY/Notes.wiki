@@ -1,4 +1,3 @@
-## Block
 ### 数据结构定义
 ![block_layout](http://p9tzfzpp2.bkt.clouddn.com/block_layout.png)
 
