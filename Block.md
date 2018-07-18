@@ -76,6 +76,9 @@ obj.doSomething {[weak self] in
 ```
 
 总结：多层嵌套的block，只需要对最外层block传入的self进行weak化即可。
+
+### 回调地狱
+### PromiseKit
 ### 参考文档：
 [谈Objective-C block的实现](https://blog.devtang.com/2013/07/28/a-look-inside-blocks/)
 
