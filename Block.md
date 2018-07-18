@@ -43,6 +43,7 @@ block对变量的捕获规则：
 
 对于 block 外的变量引用，block 默认是将其复制到其数据结构中来实现访问的，如下图所示
 ![block-capture-1](http://p9tzfzpp2.bkt.clouddn.com/block-capture-1.jpg)
+
 对于用 __block 修饰的外部变量引用，block 是复制其引用地址来实现访问的，如下图所示
 ![block-capture-2](http://p9tzfzpp2.bkt.clouddn.com/block-capture-2.jpg)
 
@@ -54,8 +55,6 @@ block对变量的捕获规则：
 ### @weakify, @strongify 使用
 
 [github 地址](https://gist.github.com/chaoskyme/041628148019749e13f49756010eea94#file-weakstrongproperty-h)
-
-<script src="https://gist.github.com/chaoskyme/041628148019749e13f49756010eea94.js"></script>
 
 1. weakify(self)展开后是: weak typeof(self) weak_self = self;
 2. strongify(self)展开后是：strong typeof(self) self = weak_self;
@@ -79,4 +78,5 @@ obj.doSomething {[weak self] in
 总结：多层嵌套的block，只需要对最外层block传入的self进行weak化即可。
 ### 参考文档：
 [谈Objective-C block的实现](https://blog.devtang.com/2013/07/28/a-look-inside-blocks/)
+
 [Objective-C Block 分析](http://chaosky.me/2017/08/31/Objective-C-Block/)
