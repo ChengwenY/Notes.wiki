@@ -136,7 +136,9 @@ Objective-C 对于消息传递（方法调用）的处理可以简化为下面�
 3. 调用方法
 
 **内省**: `isKindOfClass:` `respondsToSelector:` `methodSignatureForSelector:`
+
 **动态方法决议**
+
 1.OC 消息转发时会调用 `+ resolveInstanceMethod:` `+ resolveClassMethod:`，允许用户在此时为该Class添加动态实现。如果有实现，调用并返回。如果仍没实现，继续下面的动作。(动态添加方法可在此步骤,dynamic 属性就与这个过程有关，当一个属性声明为 dynamic 时 就是告诉编译器：开发者一定会添加 setter/getter 的实现，而编译时不用自动生成。)
 
 2.调用forwardingTargetForSelector:方法，尝试找到一个能响应该消息的对象。如果获取到，则直接转发给它。如果返回了nil，继续下面的动作。
